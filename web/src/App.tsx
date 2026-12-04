@@ -46,6 +46,7 @@ import { onSoundBlocked } from "./lib/soundPlayer";
 import { useSessionStatusStream } from "./hooks/useSessionStatusStream";
 import { useLiveUpdatesStatus } from "./hooks/useLiveUpdatesStatus";
 import { useDashboardPresence } from "./hooks/useDashboardPresence";
+import { useLatestRef } from "./hooks/useLatestRef";
 import { useWizardReopen } from "./hooks/app/useWizardReopen";
 import { useFocusMode, useFocusSession } from "./hooks/useFocusMode";
 import { createToasts, focusNavigation, noticedSessions, withFocusMode } from "./lib/focusMode";
@@ -182,6 +183,8 @@ import { DeleteSessionDialog } from "./components/DeleteSessionDialog";
 import { StopSessionDialog } from "./components/StopSessionDialog";
 import { SwitchViewDialog } from "./components/SwitchViewDialog";
 import { AppShellSkeleton, MainPaneSkeleton } from "./components/AppShellSkeleton";
+import { CreatingSessionView } from "./components/CreatingSessionView";
+import { creatingSession } from "./lib/creatingSessions";
 import { TrashReadFailed } from "./components/TrashReadFailed";
 import { ContentSplit } from "./components/ContentSplit";
 import { StructuredSessionStack } from "./components/StructuredSessionStack";
@@ -1004,6 +1007,8 @@ function AppContent({
     return workspaces.find((w) => w.sessions.some((s) => s.id === activeSessionId));
   }, [workspaces, activeSessionId]);
   const activeSession = activeWorkspace?.sessions.find((s) => s.id === activeSessionId);
+  // Read when a create that outlived the wizard finishes.
+  const activeSessionIdRef = useLatestRef(activeSessionId);
   const focusSession = useFocusSession(focusSessionId, activeSession, openedSessionSettled);
   const view = activeSession?.view;
   // The panes beside the agent: the right dock's review panes in its tab order, then plugin panes. The mobile
@@ -2557,7 +2562,9 @@ function AppContent({
                     ? { id: MAIN_VIEW_IDS.agentPanel, role: "tabpanel", "aria-labelledby": MAIN_VIEW_IDS.agentTab }
                     : {})}
                 >
-                  {activeSession?.view === "structured" ? (
+                  {activeSession?.status === "Creating" ? (
+                    <CreatingSessionView sessionId={activeSession.id} />
+                  ) : activeSession?.view === "structured" ? (
                     <StructuredSessionStack
                       active={!fileShown}
                       activeSessionId={activeSessionId!}
@@ -2819,6 +2826,9 @@ function AppContent({
       );
     }
 
+    // A create this tab just opened, before the session list has its row.
+    if (!activeSession && activeSessionId && creatingSession(activeSessionId))
+      return <CreatingSessionView sessionId={activeSessionId} />;
     // Refresh on `/session/<id>` paints once with `sessions === []` before
     // the first poll resolves. Without this guard the lookup misses, the
     // dashboard fallback renders, and the acp/terminal view only
@@ -3329,10 +3339,20 @@ function AppContent({
                     setWizardPrefill(undefined);
                     clearRestore();
                   }}
+                  onOpenCreating={(id) => {
+                    setShowSessionWizard(false);
+                    setWizardPrefill(undefined);
+                    clearRestore();
+                    if (window.innerWidth < 768) setSidebarOpen(false);
+                    refreshSessions();
+                    navigate(`/session/${encodeURIComponent(id)}`);
+                  }}
                   onCreatedInBackground={(session?: SessionResponse) => {
                     if (!session) return;
                     injectSession(session);
-                    toastBus.handler?.info(`"${session.title}" is ready`);
+                    // The open Session shows its own start.
+                    if (session.id !== activeSessionIdRef.current)
+                      toastBus.handler?.info(`"${session.title}" is ready`);
                   }}
                   prefill={wizardPrefill}
                   nameOnly={caps.nameOnlyWizard}
