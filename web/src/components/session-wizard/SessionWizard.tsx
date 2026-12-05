@@ -304,6 +304,8 @@ export interface WizardRestore {
   issueText?: string;
   /** The failed create was a Create without setup, which Allow and launch resends. */
   skipOnCreate?: boolean;
+  /** Whether the form it came from sent its prompt in either view, as a suggestion's does. */
+  promptShown?: boolean;
 }
 
 interface Props {
@@ -429,7 +431,7 @@ export function SessionWizard({
     () =>
       !nameOnly &&
       (restore
-        ? !!restore.data.initialPrompt.trim() || !!restore.suggestion
+        ? (restore.promptShown ?? !!restore.suggestion)
         : !!(prefill?.initialPrompt || prefill?.source || prefill?.template)),
   );
   // Only a plain open keeps a draft: a suggestion, a reopened failure or CityHall's form has its own content.
@@ -1078,6 +1080,7 @@ export function SessionWizard({
             suggestion: body.suggestion,
             issueText,
             skipOnCreate: !!body.skip_on_create,
+            promptShown: showPrompt,
           };
           const { title } = failureView(failure, {
             sandboxEnabled: restored.data.sandboxEnabled,
