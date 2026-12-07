@@ -118,15 +118,16 @@ a missing key reported. `aoe setup` detects by that rule too, so a lone `OTARI_B
 beside a complete OpenAI pair leaves the pair in charge. Both are per adapter, not per
 session, so they are environment, not settings.
 
-`aoe setup`, and the first Structured launch of `aoe-agent` with no model set, therefore save
-an Otari model for `aoe-agent`, so the first Structured session reaches Otari without a
-`--model` flag. Neither saves one when an `OPENAI_BASE_URL` gateway is in charge, when
-`ANTHROPIC_API_KEY` is set with no gateway key (the adapter's Anthropic default runs on it),
-or when `pin_model` is on with no model. Any `--model` or picker choice still wins over it.
-The launch saves it in the Session's profile, so a profile with other credentials detects its
-own. A host launch whose profile has a `before_session` hook gets no Otari model, saved or
-not, since the hook may supply the key: it runs on the adapter's Anthropic default, so set a
-model for `aoe-agent` yourself when the hook supplies an Otari key.
+`aoe setup` therefore saves an Otari model for `aoe-agent`, and a Structured launch of
+`aoe-agent` with no model set runs on that same model without saving it, so the first
+Structured session reaches Otari without a `--model` flag. Neither applies when an
+`OPENAI_BASE_URL` gateway is in charge, when `ANTHROPIC_API_KEY` is set with no gateway key
+(the adapter's Anthropic default runs on it), or when `pin_model` is on with no model. Any
+`--model` or picker choice still wins over it. A launch decides from its own credentials each
+time, so a profile or sandbox with other credentials is not handed this one's model. A host
+launch whose profile has a `before_session` hook gets no Otari model, since the hook may
+supply the key: it runs on the adapter's Anthropic default, so set a model for `aoe-agent`
+yourself when the hook supplies an Otari key.
 
 ## Requirements
 

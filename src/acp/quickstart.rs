@@ -254,8 +254,8 @@ pub fn bundled_gateway_model(credential: Option<GatewayCredential>) -> Option<&'
     matches!(credential, None | Some(GatewayCredential::Otari)).then_some(OTARI_MODEL_EXAMPLE)
 }
 
-/// The model `aoe setup` and the bundled agent's first Structured launch save for
-/// it, given its current defaults: [`bundled_gateway_model`], while no model is set.
+/// The model `aoe setup` saves for the bundled agent, and a Structured launch of it
+/// runs on, given its current defaults: [`bundled_gateway_model`], while no model is set.
 /// A `pin_model` with no model stays inert, since a saved model would turn it on.
 pub fn bundled_model_to_save(
     defaults: Option<&AcpAgentDefaults>,
@@ -388,10 +388,10 @@ mod tests {
     use super::*;
     use crate::session::config::DEFAULT_ACP_AGENT;
 
-    /// `aoe setup` and the first Structured launch save the bundled agent's model by
-    /// one rule, so each case checks both.
+    /// `aoe setup` and a Structured launch pick the bundled agent's model by one rule,
+    /// so each case checks both.
     #[test]
-    fn setup_and_a_launch_save_a_gateway_model_only_for_the_bundled_agent_without_one() {
+    fn setup_and_a_launch_pick_a_gateway_model_only_for_the_bundled_agent_without_one() {
         const OTARI: &[&str] = &["OTARI_API_KEY"];
         const GATEWAY: &[&str] = &["OPENAI_API_KEY", "OPENAI_BASE_URL"];
         const ANTHROPIC: &[&str] = &["ANTHROPIC_API_KEY"];
